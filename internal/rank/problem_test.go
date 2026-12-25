@@ -270,3 +270,27 @@ func TestProblemLossChange(t *testing.T) {
 		}
 	}
 }
+
+func TestLogSigmoidChange(t *testing.T) {
+	for _, before := range []float64{-30, -3, -0.2, 0, 0.7, 4, 30} {
+		// Far apart, it's the plain difference.
+		for _, d := range []float64{-5, -1.5, 2, 8} {
+			after := before + d
+			if got, want := logSigmoidChange(after, before), logSigmoid(after)-logSigmoid(before); !near(got, want, 1e-12) {
+				t.Errorf("change from %v to %v = %v, want %v", before, after, got, want)
+			}
+		}
+		// Close together, it keeps its digits: compare with the Taylor
+		// series, d σ(−b) − d²/2 σ(b) σ(−b) + O(d³), for the difference
+		// the two numbers actually have after rounding.
+		for _, step := range []float64{1e-9, -1e-7, 1e-5} {
+			after := before + step
+			d := after - before
+			got := logSigmoidChange(after, before)
+			want := d*sigmoid(-before) - d*d/2*sigmoid(before)*sigmoid(-before)
+			if math.Abs(got-want) > 1e-10*math.Abs(want)+math.Abs(d*d*d) {
+				t.Errorf("change from %v by %v = %v, want %v", before, d, got, want)
+			}
+		}
+	}
+}

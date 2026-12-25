@@ -294,7 +294,18 @@ func (p *problem) lossChange(gap, gapChange, trial []float64, step float64) floa
 		after := before + step*gapChange[k]
 		trial[k] = after
 		s := p.score[k]
-		change -= s*(logSigmoid(after)-logSigmoid(before)) + (1-s)*(logSigmoid(-after)-logSigmoid(-before))
+		change -= s*logSigmoidChange(after, before) + (1-s)*logSigmoidChange(-after, -before)
 	}
 	return change
+}
+
+// logSigmoidChange is logSigmoid(after) − logSigmoid(before), accurate even
+// when the two are nearly equal, where subtracting them would lose most of
+// the digits: log σ(a) − log σ(b) = log1p(σ(−a) · expm1(a − b)).
+func logSigmoidChange(after, before float64) float64 {
+	d := after - before
+	if math.Abs(d) > 1 {
+		return logSigmoid(after) - logSigmoid(before)
+	}
+	return math.Log1p(sigmoid(-after) * math.Expm1(d))
 }
