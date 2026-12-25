@@ -25,19 +25,19 @@ func newTest(t testing.TB) *Model {
 
 func TestDefaultBradleyTerrySettings(t *testing.T) {
 	got := DefaultSettings()
-	want := Settings{StartUncertainty: 2, TagShare: 0.75, PerfVariance: 0.5}
+	want := Settings{StartUncertainty: 2, TagShare: 0.5, PerfVariance: 0.5}
 	if got != want {
 		t.Errorf("DefaultSettings() = %+v, want %+v", got, want)
 	}
 	// In a library averaging 40 tags, an image with 40 tags starts at
-	// uncertainty 2 (variance 4): 3 from its tags and 1 from its own
-	// adjustment, so 1 for the own adjustment and √(3/40) per tag.
+	// uncertainty 2 (variance 4): 2 from its tags and 2 from its own
+	// adjustment, so √2 for the own adjustment and √(2/40) per tag.
 	bt, err := New(got, 40)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !near(bt.adjustmentUncertainty, 1, 1e-12) || !near(bt.tagUncertainty, math.Sqrt(0.075), 1e-12) {
-		t.Errorf("own adjustment and tag uncertainties = %v, %v; want 1 and √0.075", bt.adjustmentUncertainty, bt.tagUncertainty)
+	if !near(bt.adjustmentUncertainty, math.Sqrt2, 1e-12) || !near(bt.tagUncertainty, math.Sqrt(0.05), 1e-12) {
+		t.Errorf("own adjustment and tag uncertainties = %v, %v; want √2 and √0.05", bt.adjustmentUncertainty, bt.tagUncertainty)
 	}
 	if u := bt.Start(40).Uncertainty; !near(u, 2, 1e-12) {
 		t.Errorf("Start(40) uncertainty with the defaults = %v, want 2", u)

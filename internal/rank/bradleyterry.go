@@ -20,9 +20,9 @@ type Settings struct {
 }
 
 // DefaultSettings start an average image at uncertainty 2, and assume its
-// tags explain three quarters of its appeal.
+// tags explain half of its appeal.
 func DefaultSettings() Settings {
-	return Settings{StartUncertainty: 2, TagShare: 0.75, PerfVariance: 0.5}
+	return Settings{StartUncertainty: 2, TagShare: 0.5, PerfVariance: 0.5}
 }
 
 type Model struct {
