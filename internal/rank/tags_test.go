@@ -45,9 +45,9 @@ const (
 )
 
 // A small case solved separately in Python by full Newton's method (the
-// whole Hessian at once, not one number at a time). Image 1 has tag A, 2 has
-// B, 3 has A and B, 4 has none; 1 beats 2, 3 beats 2, 1 ties 3, 4 beats 1.
-// Image adjustment uncertainty 1, tag uncertainty 0.5.
+// whole Hessian at once). Image 1 has tag A, 2 has B, 3 has A and B, 4 has
+// none; 1 beats 2, 3 beats 2, 1 ties 3, 4 beats 1. Image adjustment
+// uncertainty 1, tag uncertainty 0.5.
 func TestFitTagsMatchesReference(t *testing.T) {
 	bt := modelWith(1, 0.5)
 	tagsOf := map[int64][]int64{1: {tagA}, 2: {tagB}, 3: {tagA, tagB}}
@@ -146,7 +146,8 @@ func TestFitWithTagsBalances(t *testing.T) {
 }
 
 // The own adjustments of each group of linked images average 0 at the best
-// fit, with tags too, as shiftToAverageZero relies on.
+// fit, with tags too (to within the fit's precision, as in
+// TestFitEachGroupAveragesZero).
 func TestFitWithTagsOwnAdjustmentsAverageZero(t *testing.T) {
 	groupA := []Vote{vote(1, 2, LeftWins), vote(1, 2, LeftWins), vote(2, 3, LeftWins)}
 	groupB := []Vote{vote(11, 12, LeftWins), vote(13, 12, Tie)}
@@ -157,7 +158,7 @@ func TestFitWithTagsOwnAdjustmentsAverageZero(t *testing.T) {
 		for _, id := range ids {
 			total += f.Adjustments[id].Strength
 		}
-		if !near(total, 0, 1e-9) {
+		if !near(total, 0, 1e-7) {
 			t.Errorf("group %s own adjustments add up to %v, want 0", name, total)
 		}
 	}

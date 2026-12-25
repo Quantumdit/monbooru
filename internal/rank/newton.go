@@ -11,6 +11,11 @@ import (
 // 2022, "A Study on Truncated Newton Methods for Linear Classification",
 // setting "quadada_p").
 const (
+	// Stop when the gradient's length is at most this. The starting
+	// assumptions make the objective strongly convex, so every unknown is
+	// then within fitTolerance ÷ the smallest prior precision of the exact
+	// answer.
+	fitTolerance = 1e-4
 	// The most measured on real tags was 33 (4 million votes on 2 million
 	// images); reaching the cap returns the answer so far.
 	fitMaxIterations = 100

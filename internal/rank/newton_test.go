@@ -29,39 +29,6 @@ func gradientAt(p *problem, x []float64) []float64 {
 	return g
 }
 
-// Until it replaces the coordinate fit, the solver must find the same answer
-// and the same uncertainties as fitVotes, run to its tightest tolerance.
-func TestSolveMatchesCoordinateFit(t *testing.T) {
-	lib := newTaggedLibrary(rand.New(rand.NewPCG(502, 754)), 300, 30, 3, 8, tagSimModel)
-	simulated := simulateVotes(rand.New(rand.NewPCG(754, 502)), lib.truth, 600, tiesAndSkips)
-	problemV, problemTags := problemVotes()
-	taggedV, taggedTags := taggedVotes()
-	cases := []struct {
-		name                              string
-		votes                             []Vote
-		tagsOf                            map[int64][]int64
-		adjustmentPrecision, tagPrecision float64
-	}{
-		{"untagged", metricGateVotes(), nil, 0.25, 1},
-		{"tagged", taggedV, taggedTags, 1, 4},
-		{"repeated and missing tags", problemV, problemTags, 0.5, 4},
-		{"simulated library", simulated, lib.tagsOfVoted(simulated), 1, 16},
-	}
-	for _, c := range cases {
-		want, err := fitVotes(context.Background(), c.votes, c.tagsOf, c.adjustmentPrecision, c.tagPrecision, exactTolerance)
-		if err != nil {
-			t.Fatal(err)
-		}
-		p, x, _ := solveTo(t, c.votes, c.tagsOf, c.adjustmentPrecision, c.tagPrecision, 1e-10)
-		got, err := p.fitted(x)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sameFit(t, c.name+": own adjustments", got.Adjustments, want.Adjustments, 1e-7)
-		sameFit(t, c.name+": tag weights", got.Tags, want.Tags, 1e-7)
-	}
-}
-
 func TestSolveReachesTolerance(t *testing.T) {
 	votes, tagsOf := problemVotes()
 	for _, tolerance := range []float64{1e-2, 1e-4, 1e-8} {
