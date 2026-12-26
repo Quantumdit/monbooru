@@ -70,20 +70,29 @@ func newProblem(votes []Vote, tagsOf map[int64][]int64, adjustmentPrecision, tag
 	if listed > math.MaxInt32 {
 		return nil, errors.New("too many tags on the voted images")
 	}
-	tagIDs := make([]int64, 0, listed)
+	// A tag is listed on many images, so it's numbered through a map of the
+	// distinct tags rather than by sorting every listing.
+	tagNumber := make(map[int64]int32)
 	for _, id := range p.imageIDs {
-		tagIDs = append(tagIDs, tagsOf[id]...)
+		for _, t := range tagsOf[id] {
+			tagNumber[t] = 0
+		}
 	}
-	slices.Sort(tagIDs)
-	p.tagIDs = slices.Clone(slices.Compact(tagIDs))
+	p.tagIDs = make([]int64, 0, len(tagNumber))
+	for t := range tagNumber {
+		p.tagIDs = append(p.tagIDs, t)
+	}
+	slices.Sort(p.tagIDs)
+	for n, t := range p.tagIDs {
+		tagNumber[t] = int32(n)
+	}
 
 	p.tagStart = make([]int32, len(p.imageIDs)+1)
 	p.tagList = make([]int32, 0, listed)
 	for i, id := range p.imageIDs {
 		start := len(p.tagList)
 		for _, t := range tagsOf[id] {
-			n, _ := slices.BinarySearch(p.tagIDs, t)
-			p.tagList = append(p.tagList, int32(n))
+			p.tagList = append(p.tagList, tagNumber[t])
 		}
 		mine := p.tagList[start:]
 		slices.Sort(mine)
