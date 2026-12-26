@@ -10,7 +10,7 @@ import (
 func fitTags(t *testing.T, m *Model, votes []Vote, tagsOf map[int64][]int64) Fitted {
 	t.Helper()
 	a, tag := m.adjustmentUncertainty, m.tagUncertainty
-	f, err := fitVotes(context.Background(), votes, tagsOf, 1/(a*a), 1/(tag*tag), exactTolerance)
+	f, err := fitVotes(context.Background(), Fitted{}, votes, tagsOf, 1/(a*a), 1/(tag*tag), exactTolerance)
 	if err != nil {
 		t.Fatalf("fitVotes: %v", err)
 	}

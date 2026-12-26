@@ -32,7 +32,7 @@ const noPrior = 1e4
 // uncertainty, and returns its estimates.
 func fitStrengths(t *testing.T, votes []Vote, startUncertainty float64) map[int64]Estimate {
 	t.Helper()
-	got, err := fitVotes(context.Background(), votes, nil, 1/(startUncertainty*startUncertainty), 1, exactTolerance)
+	got, err := fitVotes(context.Background(), Fitted{}, votes, nil, 1/(startUncertainty*startUncertainty), 1, exactTolerance)
 	if err != nil {
 		t.Fatalf("fitVotes: %v", err)
 	}

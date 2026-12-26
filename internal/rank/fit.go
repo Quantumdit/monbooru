@@ -21,8 +21,16 @@ type Fitted struct {
 // order doesn't matter. tagsOf lists the tags of the voted images; an image
 // it doesn't list has none.
 func (m *Model) Fit(ctx context.Context, votes []Vote, tagsOf map[int64][]int64) (Fitted, error) {
+	return m.FitFrom(ctx, Fitted{}, votes, tagsOf)
+}
+
+// FitFrom is Fit starting from a previous refit's answer instead of from 0,
+// which is faster when the votes and tags have changed little since. The
+// answer is the same, to within the refit's precision. Weights and
+// adjustments previous doesn't have start at 0.
+func (m *Model) FitFrom(ctx context.Context, previous Fitted, votes []Vote, tagsOf map[int64][]int64) (Fitted, error) {
 	a, t := m.adjustmentUncertainty, m.tagUncertainty
-	return fitVotes(ctx, votes, tagsOf, 1/(a*a), 1/(t*t), fitTolerance)
+	return fitVotes(ctx, previous, votes, tagsOf, 1/(a*a), 1/(t*t), fitTolerance)
 }
 
 // Estimate is an image's strength, the sum of its tags' weights and its own
@@ -50,14 +58,14 @@ func (m *Model) Estimate(f Fitted, imageID int64, tags []int64) Estimate {
 	return Estimate{Strength: strength, Uncertainty: math.Sqrt(variance)}
 }
 
-// fitVotes is Fit with the starting assumptions given as precisions (1 ÷
+// fitVotes is FitFrom with the starting assumptions given as precisions (1 ÷
 // uncertainty²) and the solver's tolerance.
-func fitVotes(ctx context.Context, votes []Vote, tagsOf map[int64][]int64, adjustmentPrecision, tagPrecision, tolerance float64) (Fitted, error) {
+func fitVotes(ctx context.Context, previous Fitted, votes []Vote, tagsOf map[int64][]int64, adjustmentPrecision, tagPrecision, tolerance float64) (Fitted, error) {
 	p, err := newProblem(votes, tagsOf, adjustmentPrecision, tagPrecision)
 	if err != nil {
 		return Fitted{}, err
 	}
-	x, _, err := solve(ctx, p, nil, tolerance, fitMaxIterations)
+	x, _, err := solve(ctx, p, p.startFrom(previous), tolerance, fitMaxIterations)
 	if err != nil {
 		return Fitted{}, err
 	}

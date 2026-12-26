@@ -188,3 +188,68 @@ func TestFittedLeavesOutTagsNoVoteInforms(t *testing.T) {
 		t.Errorf("%d own adjustments, want 3", len(f.Adjustments))
 	}
 }
+
+// Starting from the previous refit after a few more votes reaches the same
+// answer as starting from 0, in fewer iterations.
+func TestFitFromPreviousAnswer(t *testing.T) {
+	lib := newTaggedLibrary(rand.New(rand.NewPCG(502, 754)), 2000, 100, 5, 15, tagSimModel)
+	votes := simulateVotes(rand.New(rand.NewPCG(754, 502)), lib.truth, 3000, tiesAndSkips)
+	before, after := votes[:len(votes)-12], votes
+	m := tagSimModel
+	previous, err := m.Fit(context.Background(), before, lib.tagsOfVoted(before))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tagsOf := lib.tagsOfVoted(after)
+	cold, err := m.Fit(context.Background(), after, tagsOf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	warm, err := m.FitFrom(context.Background(), previous, after, tagsOf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameFit(t, "own adjustments", warm.Adjustments, cold.Adjustments, onePoint)
+	sameFit(t, "tag weights", warm.Tags, cold.Tags, onePoint)
+
+	a, tag := m.adjustmentUncertainty, m.tagUncertainty
+	p, err := newProblem(after, tagsOf, 1/(a*a), 1/(tag*tag))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, coldStats, err := solve(context.Background(), p, nil, fitTolerance, fitMaxIterations)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, warmStats, err := solve(context.Background(), p, p.startFrom(previous), fitTolerance, fitMaxIterations)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if warmStats.iterations >= coldStats.iterations {
+		t.Errorf("from the previous answer: %d iterations, from 0: %d; want fewer", warmStats.iterations, coldStats.iterations)
+	}
+}
+
+func TestStartFrom(t *testing.T) {
+	votes, tagsOf := problemVotes()
+	p, err := newProblem(votes, tagsOf, 0.5, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if start := p.startFrom(Fitted{}); start != nil {
+		t.Errorf("start from nothing = %v, want nil", start)
+	}
+	previous := Fitted{
+		Adjustments: map[int64]Estimate{1: {Strength: 0.3}, 4: {Strength: -0.2}, 77: {Strength: 9}},
+		Tags:        map[int64]Estimate{20: {Strength: 0.1}, 50: {Strength: 9}},
+	}
+	start := p.startFrom(previous)
+	want := make([]float64, p.unknowns())
+	want[0], want[3] = 0.3, -0.2 // images 1 and 4; 77 isn't voted any more
+	want[p.images()+1] = 0.1     // tag 20; tag 50 isn't on any voted image
+	for j := range want {
+		if start[j] != want[j] {
+			t.Errorf("unknown %d starts at %v, want %v", j, start[j], want[j])
+		}
+	}
+}

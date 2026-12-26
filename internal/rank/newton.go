@@ -169,6 +169,24 @@ func (p *problem) conjugateGradient(ctx context.Context, curvature, g, M, s []fl
 	return maxSteps, nil
 }
 
+// startFrom is solve's starting point from a previous refit's answer: each
+// unknown starts at its previous value, and anything previous doesn't have
+// (a newly voted image, a tag no vote informed) at 0. Nil when previous is
+// empty, which solve takes as all 0.
+func (p *problem) startFrom(previous Fitted) []float64 {
+	if len(previous.Adjustments) == 0 && len(previous.Tags) == 0 {
+		return nil
+	}
+	x := make([]float64, p.unknowns())
+	for i, id := range p.imageIDs {
+		x[i] = previous.Adjustments[id].Strength
+	}
+	for t, id := range p.tagIDs {
+		x[p.images()+t] = previous.Tags[id].Strength
+	}
+	return x
+}
+
 // fitted turns a solution into what Fit returns. Each uncertainty is
 // 1/√(that unknown's certainty), the diagonal Laplace approximation. A tag
 // that's never on just one side of a vote can't be told apart from its
